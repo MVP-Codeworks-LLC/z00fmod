@@ -252,19 +252,19 @@ public partial class Z00fMod
         var mins = i.ArgCount > 2 && int.TryParse(i.GetArg(2), out var m) ? Math.Max(1, m) : 30;
         var reason = Rest(i, i.ArgCount > 2 && int.TryParse(i.GetArg(2), out _) ? 3 : 2);
         OnTargets(a, i, "!gag <target> [minutes, default 30] [reason]", $"gagged ({mins} min)",
-            (t, _) => _gags[t.SteamID] = DateTime.UtcNow.AddMinutes(mins), needsAlive: false, reason: reason);
+            (t, _) => SetPenalty("gag", t, mins, reason, a), needsAlive: false, reason: reason, where: t => !t.IsBot);
     }
 
     [ConsoleCommand("css_ungag", "!ungag <target>")]
     [RequiresPermissions("@css/root")]
     public void CmdUngag(CCSPlayerController? a, CommandInfo i) =>
-        OnTargets(a, i, "!ungag <target>", "ungagged", (t, _) => _gags.Remove(t.SteamID), needsAlive: false);
+        OnTargets(a, i, "!ungag <target>", "ungagged", (t, _) => ClearPenalty("gag", t.SteamID), needsAlive: false, where: t => !t.IsBot);
 
     internal bool IsGagged(CCSPlayerController p)
     {
         if (!_gags.TryGetValue(p.SteamID, out var until)) return false;
         if (until > DateTime.UtcNow) return true;
-        _gags.Remove(p.SteamID);
+        ClearPenalty("gag", p.SteamID);
         return false;
     }
 
@@ -364,7 +364,7 @@ public partial class Z00fMod
     {
         Say(a, "{gold}Targets:{default} name, #userid, SteamID64, @all @t @ct @alive @dead @bots @humans @me");
         Say(a, "{gold}Players:{default} !slay !slap [dmg] !freeze [s] !unfreeze !noclip !godmode !respawn !hp !give !strip !bring !goto !setteam");
-        Say(a, "{gold}Moderation:{default} !kick !ban !unban !bans !mute !unmute !gag !ungag !reports !rankreset");
+        Say(a, "{gold}Moderation:{default} !kick !ban !unban !bans !mute !unmute !gag !ungag !mutes !reports !rankreset");
         Say(a, "{gold}Match:{default} !pausegame !unpausegame !endround [t|ct|draw] !extend <min> !rr !swap !scramble !warmup !endwarmup !mode !cm");
         Say(a, "{gold}Talk:{default} @message (admin chat) · !announce <text> · {gold}Info:{default} !who · menu: F twice → ADMIN");
     }

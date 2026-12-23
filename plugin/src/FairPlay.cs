@@ -20,8 +20,60 @@ public partial class Z00fMod
         Exec(@"CREATE TABLE IF NOT EXISTS bans(steamid TEXT PRIMARY KEY, name TEXT, reason TEXT, admin TEXT,
   until TEXT, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS admin_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  admin TEXT, action TEXT, target TEXT, reason TEXT);");
+  admin TEXT, action TEXT, target TEXT, reason TEXT);
+CREATE TABLE IF NOT EXISTS penalties(steamid TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('mute','gag')),
+  name TEXT, until TEXT NOT NULL, reason TEXT, admin TEXT, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(steamid, kind));");
+        LoadPenalties();
         AddTimer(10f, AfkTick, TimerFlags.REPEAT);
+        // expire mutes/gags on time (IsMuted restores voice), not only when the player next types
+        AddTimer(30f, () => { foreach (var p in Humans()) { IsMuted(p); IsGagged(p); } }, TimerFlags.REPEAT);
+    }
+
+    // ---------------- persisted mutes / gags ----------------
+    // The dictionaries are a cache of the penalties table, so mutes and gags survive restarts and reloads.
+
+    private Dictionary<ulong, DateTime> PenaltyCache(string kind) => kind == "mute" ? _mutes : _gags;
+
+    private void LoadPenalties()
+    {
+        var now = DateTime.UtcNow.ToString("o");
+        Exec("DELETE FROM penalties WHERE until <= $n", ("$n", now));
+        _mutes.Clear(); _gags.Clear();
+        foreach (var r in Query("SELECT steamid, kind, until FROM penalties"))
+            if (ulong.TryParse(r[0].ToString(), out var sid) && DateTime.TryParse(r[2].ToString(), null, System.Globalization.DateTimeStyles.RoundtripKind, out var until))
+                PenaltyCache(r[1].ToString()!)[sid] = until.ToUniversalTime();
+    }
+
+    private void SetPenalty(string kind, CCSPlayerController target, int minutes, string reason, CCSPlayerController? admin)
+    {
+        var until = DateTime.UtcNow.AddMinutes(minutes);
+        PenaltyCache(kind)[target.SteamID] = until;
+        Exec(@"INSERT INTO penalties(steamid,kind,name,until,reason,admin) VALUES($s,$k,$n,$u,$r,$a)
+  ON CONFLICT(steamid,kind) DO UPDATE SET name=$n, until=$u, reason=$r, admin=$a, created=CURRENT_TIMESTAMP",
+            ("$s", target.SteamID.ToString()), ("$k", kind), ("$n", target.PlayerName), ("$u", until.ToString("o")),
+            ("$r", reason), ("$a", admin?.PlayerName ?? "Console"));
+    }
+
+    private void ClearPenalty(string kind, ulong steamid)
+    {
+        PenaltyCache(kind).Remove(steamid);
+        Exec("DELETE FROM penalties WHERE steamid=$s AND kind=$k", ("$s", steamid.ToString()), ("$k", kind));
+    }
+
+    [ConsoleCommand("css_mutes", "List active mutes and gags, online or not")]
+    [RequiresPermissions("@css/root")]
+    public void CmdMutes(CCSPlayerController? admin, CommandInfo info)
+    {
+        var rows = Query("SELECT kind, name, steamid, until, reason, admin FROM penalties WHERE until > $n ORDER BY until",
+            ("$n", DateTime.UtcNow.ToString("o")));
+        if (rows.Count == 0) { Say(admin, "No active mutes or gags."); return; }
+        foreach (var r in rows)
+        {
+            var left = DateTime.Parse(r[3].ToString()!, null, System.Globalization.DateTimeStyles.RoundtripKind).ToUniversalTime() - DateTime.UtcNow;
+            var len = left.TotalHours >= 1 ? $"{left.TotalHours:0}h" : $"{Math.Max(1, left.TotalMinutes):0}m";
+            Say(admin, $"{{red}}{r[0]}{{default}} {r[1]} ({r[2]}) {len} left, by {r[5]}{(r[4].ToString()!.Length > 0 ? $": {r[4]}" : "")}");
+        }
     }
 
     private void LogAdmin(CCSPlayerController? admin, string action, string target, string reason)
@@ -108,9 +160,10 @@ CREATE TABLE IF NOT EXISTS admin_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at TE
     {
         if (info.ArgCount < 2) { Say(admin, "Usage: !mute <name|#userid> [minutes, default 30] [reason]"); return; }
         var t = FindTarget(admin, info.GetArg(1)); if (t == null) return;
+        if (t.IsBot) { Say(admin, "Bots can't be muted."); return; }
         var mins = info.ArgCount > 2 && int.TryParse(info.GetArg(2), out var m) ? m : 30;
         var reason = Rest(info, info.ArgCount > 2 && int.TryParse(info.GetArg(2), out _) ? 3 : 2);
-        _mutes[t.SteamID] = DateTime.UtcNow.AddMinutes(mins);
+        SetPenalty("mute", t, mins, reason, admin);
         t.VoiceFlags = VoiceFlags.Muted;
         LogAdmin(admin, $"muted ({mins} min)", t.PlayerName, reason);
         SayAll($"{{red}}{t.PlayerName} was muted for {mins} min{{default}}{(reason.Length > 0 ? $": {reason}" : "")}");
@@ -122,7 +175,7 @@ CREATE TABLE IF NOT EXISTS admin_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at TE
     {
         if (info.ArgCount < 2) { Say(admin, "Usage: !unmute <name|#userid>"); return; }
         var t = FindTarget(admin, info.GetArg(1)); if (t == null) return;
-        _mutes.Remove(t.SteamID);
+        ClearPenalty("mute", t.SteamID);
         t.VoiceFlags = VoiceFlags.Normal;
         LogAdmin(admin, "unmuted", t.PlayerName, "");
         Say(admin, $"{t.PlayerName} unmuted.");
@@ -132,7 +185,7 @@ CREATE TABLE IF NOT EXISTS admin_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at TE
     {
         if (!_mutes.TryGetValue(p.SteamID, out var until)) return false;
         if (until > DateTime.UtcNow) return true;
-        _mutes.Remove(p.SteamID);
+        ClearPenalty("mute", p.SteamID);
         p.VoiceFlags = VoiceFlags.Normal;
         return false;
     }
