@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly CS2 arena backup + health check (11:05 UTC, after the box backup)
+
+[Timer]
+OnCalendar=*-*-* 11:05:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,17 +1,27 @@
 [Unit]
-Description=CS2 1v1 Tournament Server
+Description=CS2 Bean's Beef-Arena (Z00fMod)
 After=network-online.target
 Wants=network-online.target
+# Give up (and stay failed, which the SRV137 health check reports) after 5 crashes in 15 min.
+StartLimitIntervalSec=900
+StartLimitBurst=5
 
 [Service]
+# tmux keeps an attachable console (server/console.sh). When cs2 exits, crash or not, the
+# session ends and tmux exits 0, so "always" (not "on-failure") is what brings it back.
+# An explicit `systemctl stop` (update.sh, an admin) never triggers a restart.
 Type=forking
 User=cs2
 WorkingDirectory=/home/cs2
 ExecStart=/usr/bin/tmux new-session -d -s cs2 /home/cs2/start.sh
 ExecStop=/usr/bin/tmux send-keys -t cs2 quit Enter
-ExecStopPost=/usr/bin/tmux kill-session -t cs2
-Restart=on-failure
+ExecStopPost=-/usr/bin/tmux kill-session -t cs2
+TimeoutStopSec=30
+Restart=always
 RestartSec=10
+# ~1.7 GB in normal use; SRV54 is also the backup/standby box, so cap it.
+MemoryHigh=5G
+MemoryMax=6G
 
 [Install]
 WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+[Unit]
+Description=Update CS2 (Bean's Beef-Arena) when Valve ships a new build
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/cs2/auto-update.sh
+TimeoutStartSec=45min

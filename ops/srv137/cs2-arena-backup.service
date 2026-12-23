@@ -1,0 +1,9 @@
+[Unit]
+Description=Back up the CS2 arena (SRV54) to SRV137 and check its health
+After=network-online.target
+OnFailure=mvpcapping-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/var/www/z00fmod/scripts/backup.sh
+TimeoutStartSec=15min
