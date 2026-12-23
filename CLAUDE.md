@@ -43,7 +43,9 @@ place (a rename is not seen) and falls back to `css_plugins reload` only if no l
   `@msg` admin chat, with group targets (`@all @t @ct @alive @dead @bots @humans @me`) and CSS
   immunity. Never reuse a MatchZy command name (`css_god`, `css_pause`, `css_team`, `css_asay`,
   `css_restart`, `css_map` …): check `strings MatchZy.dll | grep ^css_` first. `!give` takes only
-  `GiveableWeapons`. Every action goes through `LogAdmin` (table `admin_log`).
+  `GiveableWeapons`. Every action goes through `LogAdmin` (table `admin_log`). Mutes and gags persist in
+  table `penalties` (cache dicts `_mutes`/`_gags` loaded on plugin load; a 30 s sweep expires them);
+  bans in `bans`. Bots are never muted/gagged (they share SteamID 0).
 - **Server name** = `hostname` in `cfg/server.cfg` (not in this repo: the file holds the RCON
   password), currently `EZGG.net | Bean's Beef-Arena | 1v1-6v6, FFA, GunGame [RANKS]`. CS2 cuts it at
   **63 characters**: check with console `hostname` after a change. During a MatchZy match the name
