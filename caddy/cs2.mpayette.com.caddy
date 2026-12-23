@@ -1,0 +1,17 @@
+# CS2 server web leaderboard (Z00fMod exports leaderboard.json every 60s). Files: /home/cs2/web
+cs2.mpayette.com {
+	root * /home/cs2/web
+	@hidden path /.* /*.tmp
+	respond @hidden 404
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	header /leaderboard.json Cache-Control no-cache
+	file_server
+	log {
+		output file /var/log/caddy/cs2.log
+		format json
+	}
+}

@@ -1,0 +1,17 @@
+[Unit]
+Description=CS2 1v1 Tournament Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=cs2
+WorkingDirectory=/home/cs2
+ExecStart=/usr/bin/tmux new-session -d -s cs2 /home/cs2/start.sh
+ExecStop=/usr/bin/tmux send-keys -t cs2 quit Enter
+ExecStopPost=/usr/bin/tmux kill-session -t cs2
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bean's Beef-Arena — Leaderboards</title>
+<meta name="description" content="1v1 to 6v6 ranked matches, deathmatch, gun game and retakes. Live ELO ladders, player profiles, match history and seasons.">
+<meta property="og:title" content="Bean's Beef-Arena — Leaderboards"><meta property="og:type" content="website">
+<meta property="og:description" content="Ranked 1v1-6v6 · deathmatch · gun game · retakes. connect 54.39.105.5:27015">
+<meta name="theme-color" content="#4cc2ff">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+<style>
+:root{--bg:#0e1116;--card:#171b22;--line:#262c36;--text:#e6e8eb;--muted:#8b93a1;--accent:#4cc2ff;--gold:#f5c542;--win:#3ddc84;--loss:#ff5d5d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:auto;padding:0 20px}
+header{padding:28px 0 8px}h1{margin:0;font-size:26px}h1 a{color:var(--text)}h1 span{color:var(--accent)}
+.status{color:var(--muted);margin-top:6px}.status b{color:var(--text)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--win);margin-right:6px;vertical-align:middle}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.bar code{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px}
+button,input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}input{min-width:220px}
+.search{position:relative}.hits{position:absolute;z-index:5;top:42px;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.hits a{display:block;padding:6px 12px;color:var(--text)}.hits a:hover,.hits a.sel{background:#4cc2ff22;text-decoration:none}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin:18px 0 4px;border-bottom:1px solid var(--line)}
+nav a{padding:8px 12px;color:var(--muted);border-bottom:2px solid transparent}nav a.on{color:var(--text);border-color:var(--accent)}nav a:hover{text-decoration:none;color:var(--text)}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.sub a{padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px}
+.sub a.on{color:var(--bg);background:var(--accent);border-color:var(--accent)}.sub a:hover{text-decoration:none;border-color:var(--accent)}
+main{padding:12px 0 40px}.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:15px;margin:0 0 8px;color:var(--gold);display:flex;justify-content:space-between;align-items:baseline}h2 a{font-size:12px;font-weight:400}
+h3{margin:0 0 4px;font-size:20px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td.l,th.l{text-align:left;white-space:normal}
+th{color:var(--muted);font-weight:500;font-size:12px}td.n{color:var(--muted);width:2.2em}.empty{color:var(--muted);text-align:left}
+tr.hit td{background:#4cc2ff22}.tier{font-weight:600}.muted{color:var(--muted)}.W{color:var(--win);font-weight:600}.L{color:var(--loss);font-weight:600}.D{color:var(--gold);font-weight:600}
+.up{color:var(--win)}.down{color:var(--loss)}
+.Bronze{color:#cd7f32}.Silver{color:#c0c0c0}.Gold{color:#f5c542}.Platinum{color:#7fe0e8}.Diamond{color:#5aa0ff}.Elite{color:#ff4d4d}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:12px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}.stat b{display:block;font-size:20px}.stat span{color:var(--muted);font-size:12px}
+.badge{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:2px;font-size:13px}
+.meter{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:var(--accent)}
+.score{font-size:28px;font-weight:700}.prose p{margin:6px 0}.prose code{color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding-bottom:30px}
+</style></head><body>
+<div class="wrap">
+<header><h1><a href="#/"><span>Bean's</span> Beef-Arena</a></h1><div class="status" id="status">Loading…</div>
+<div class="bar"><code id="cmd">connect 54.39.105.5:27015</code><button id="copy">Copy</button>
+<div class="search"><input id="q" placeholder="Find a player…" aria-label="Find a player" autocomplete="off"><div class="hits" id="hits" hidden></div></div></div></header>
+<nav id="nav"></nav>
+<main id="view"></main>
+<footer id="updated"></footer>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D=null;
+const P=()=>new Map((D.players||[]).map(p=>[p.steamid,p]));
+const tierOf=e=>{let t=(D.rules?.tiers||[]).filter(t=>e>=t.min);return t.length?t[t.length-1].name:""};
+const T=name=>name?`<span class="tier ${esc(name)}">${esc(name)}</span>`:`<span class="muted">placement</span>`;
+const who=(sid,name)=>`<a href="#/player/${esc(sid)}">${esc(name)}</a>`;
+const kd=(k,d)=>(d?k/d:k).toFixed(2);
+const pct=(a,b)=>b?Math.round(100*a/b)+"%":"0%";
+const wld=r=>`${r.w}-${r.l}${r.d?"-"+r.d:""}`;
+const when=s=>{if(!s)return"";const d=new Date(s.includes("T")?s:s.replace(" ","T")+"Z");return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" "+d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})};
+const sign=n=>n>0?`<span class="up">+${n}</span>`:n<0?`<span class="down">${n}</span>`:"0";
+const BOARDS=()=>[["match","Overall ELO"],...(D.rules?.ladders||[]).map(l=>[l,l+" ladder"]),["dm_week","DM this week"],["dm","DM all time"],["level","Levels"]];
+const boardTitle=k=>(BOARDS().find(b=>b[0]==k)||[k,k])[1];
+
+function table(cols,rows,empty){
+  const head=`<tr>${cols.map(c=>`<th class="${c.l?"l":""}">${c.h}</th>`).join("")}</tr>`;
+  const body=rows.length?rows.join(""):`<tr><td colspan="${cols.length}" class="empty">${empty}</td></tr>`;
+  return `<table>${head}${body}</table>`;
+}
+function boardTable(key,limit){
+  const rows=(D.boards?.[key]||[]).slice(0,limit),pm=P();
+  const isElo=key=="match"||(D.rules?.ladders||[]).includes(key);
+  const cols=isElo?[{h:"#"},{h:"Player",l:1},{h:"Tier"},{h:"ELO"},{h:"W-L"}]
+    :key=="level"?[{h:"#"},{h:"Player",l:1},{h:"Level"},{h:"XP"}]:[{h:"#"},{h:"Player",l:1},{h:"Pts"},{h:"K/D"}];
+  const tr=rows.map(r=>{const c=isElo?[T(tierOf(r.value)),r.value,wld(r)]:key=="level"?[pm.get(r.steamid)?.level??"",r.value]:[r.value,`${r.w}/${r.l}`];
+    return `<tr><td class="n">${r.pos}</td><td class="l">${who(r.steamid,r.name)}</td>${c.map(x=>`<td>${x}</td>`).join("")}</tr>`});
+  const pl=D.rules?.placement_matches||0;
+  return table(cols,tr,isElo?`Nobody has finished ${pl} placement matches here yet.`:"Nobody yet — go play!");
+}
+function matchRows(list){
+  return list.map(m=>{const t=m.players.filter(p=>p.team=="T"),c=m.players.filter(p=>p.team=="CT");
+    const side=ps=>ps.map(p=>who(p.steamid,p.name)).join(", ")||"—";
+    return `<tr><td class="l"><a href="#/match/${m.id}">${when(m.at)}</a></td><td class="l">${esc(m.mode)} · ${esc(m.map)}</td>
+      <td class="l">${side(t)}</td><td><b>${m.t_score}-${m.ct_score}</b></td><td class="l">${side(c)}</td></tr>`});
+}
+const matchCols=[{h:"When",l:1},{h:"Mode · map",l:1},{h:"T",l:1},{h:"Score"},{h:"CT",l:1}];
+
+const views={
+  "":()=>{
+    const live=BOARDS().filter(([k])=>k=="match"||(D.boards?.[k]||[]).length);
+    const card=(k,t)=>`<section><h2>${esc(t)}<a href="#/board/${esc(k)}">all →</a></h2>${boardTable(k,10)}</section>`;
+    const champs=(D.seasons_full||[]).filter(s=>s.ended&&s.top.length);
+    return `<div class="grid">${live.map(([k,t])=>card(k,t)).join("")}
+      <section><h2>Recent matches<a href="#/matches">all →</a></h2>${table([{h:"When",l:1},{h:"Mode · map",l:1},{h:"Score"}],
+        (D.matches||[]).slice(0,8).map(m=>`<tr><td class="l"><a href="#/match/${m.id}">${when(m.at)}</a></td><td class="l">${esc(m.mode)} · ${esc(m.map)}</td><td>${m.t_score}-${m.ct_score}</td></tr>`),"No ranked matches yet.")}</section>
+      <section><h2>Season champions<a href="#/seasons">all →</a></h2>${table([{h:"Season",l:1},{h:"Champion",l:1},{h:"ELO"}],
+        champs.map(s=>`<tr><td class="l">${esc(s.name)}</td><td class="l">${who(s.top[0].steamid,s.top[0].name)}</td><td>${s.top[0].elo}</td></tr>`),"The first season is still running.")}</section></div>`;
+  },
+  board:k=>{
+    k=k||"match";
+    return `<div class="sub">${BOARDS().map(([b,t])=>`<a href="#/board/${esc(b)}" class="${b==k?"on":""}">${esc(t)}</a>`).join("")}</div>
+      <section><h2>${esc(boardTitle(k))}</h2>${boardTable(k,100)}</section>`;
+  },
+  matches:()=>`<section><h2>Recent ranked matches</h2>${table(matchCols,matchRows(D.matches||[]),"No ranked matches yet.")}</section>`,
+  match:id=>{
+    const m=(D.matches||[]).find(x=>String(x.id)==id);
+    if(!m)return `<section><p class="muted">That match is not in the last 100.</p></section>`;
+    const side=(team,score)=>`<section><h2>${team=="T"?"Terrorists":"Counter-Terrorists"} <span class="score">${score}</span></h2>${table(
+      [{h:"Player",l:1},{h:""},{h:"K"},{h:"D"},{h:"HS"},{h:"Dmg"},{h:"ELO"},{h:"±"}],
+      m.players.filter(p=>p.team==team).sort((a,b)=>b.kills-a.kills).map(p=>`<tr><td class="l">${who(p.steamid,p.name)}${p.placement?' <span class="muted">(placement)</span>':""}</td>
+        <td class="${esc(p.result)}">${esc(p.result)}</td><td>${p.kills}</td><td>${p.deaths}</td><td>${pct(p.hs,p.kills)}</td><td>${p.damage}</td><td>${p.elo_after}</td><td>${sign(p.elo_after-p.elo_before)}</td></tr>`),"—")}</section>`;
+    return `<p><a href="#/matches">← matches</a></p><h3>${esc(m.mode)} on ${esc(m.map)}</h3><p class="muted">${when(m.at)} · ${esc(m.ladder)} ladder${m.tournament?" · tournament match":""} ·
+      ${m.winner=="draw"?"draw":(m.winner=="T"?"Terrorists":"Counter-Terrorists")+" won"}</p><div class="grid">${side("T",m.t_score)}${side("CT",m.ct_score)}</div>`;
+  },
+  player:sid=>{
+    const p=P().get(sid);
+    if(!p)return `<section><p class="muted">No stats for that player yet.</p></section>`;
+    const pl=D.rules.placement_matches,tiers=D.rules.tiers,next=tiers.find(t=>t.min>p.elo),cur=tiers.filter(t=>p.elo>=t.min).pop();
+    const pos=(D.boards.match||[]).find(r=>r.steamid==sid)?.pos;
+    const prog=p.ranked&&next&&cur?Math.round(100*(p.elo-cur.min)/(next.min-cur.min)):100;
+    const mine=(D.matches||[]).filter(m=>m.players.some(x=>x.steamid==sid));
+    const lads=Object.entries(p.ladders||{});
+    return `<section><h3>${esc(p.name)} ${T(p.tier)}</h3>
+      <div class="muted">${p.ranked?`#${pos??"?"} overall · peak ${p.peak}`:`In placements: ${p.games}/${pl} matches`} · level ${p.level} ·
+        <a href="https://steamcommunity.com/profiles/${esc(p.steamid)}" rel="noopener">Steam profile</a></div>
+      ${p.ranked?`<div class="meter" title="${next?`${next.min-p.elo} ELO to ${esc(next.name)}`:"top tier"}"><i style="width:${prog}%"></i></div>
+        <div class="muted">${next?`${next.min-p.elo} ELO to ${esc(next.name)}`:"Top tier"}</div>`:""}
+      <div class="stats">
+        <div class="stat"><b>${p.elo}</b><span>overall ELO</span></div>
+        <div class="stat"><b>${wld(p)}</b><span>matches W-L${p.d?"-D":""}</span></div>
+        <div class="stat"><b>${kd(p.kills,p.deaths)}</b><span>match K/D (${p.kills}/${p.deaths})</span></div>
+        <div class="stat"><b>${pct(p.hs,p.kills)}</b><span>headshots</span></div>
+        <div class="stat"><b>${p.dm.points}</b><span>DM points · K/D ${kd(p.dm.kills,p.dm.deaths)}</span></div>
+        <div class="stat"><b>${p.xp}</b><span>XP · level ${p.level}</span></div>
+      </div>
+      ${p.badges.length?`<p>${p.badges.map(b=>`<span class="badge">★ ${esc(b)}</span>`).join("")}</p>`:""}</section>
+      <div class="grid" style="margin-top:18px">
+      <section><h2>Ladders</h2>${table([{h:"Ladder",l:1},{h:"ELO"},{h:"Peak"},{h:"W-L"},{h:""}],
+        lads.map(([l,x])=>`<tr><td class="l"><a href="#/board/${esc(l)}">${esc(l)}</a></td><td>${x.elo}</td><td>${x.peak}</td><td>${wld(x)}</td>
+          <td>${x.ranked?"#"+((D.boards[l]||[]).find(r=>r.steamid==sid)?.pos??"?"):`<span class="muted">${x.w+x.l+x.d}/${pl}</span>`}</td></tr>`),"No ladder matches yet.")}</section>
+      <section><h2>Match history</h2>${table([{h:"When",l:1},{h:"Mode · map",l:1},{h:""},{h:"Score"},{h:"K/D"},{h:"±"}],
+        mine.slice(0,20).map(m=>{const me=m.players.find(x=>x.steamid==sid),us=me.team=="T"?m.t_score:m.ct_score,them=me.team=="T"?m.ct_score:m.t_score;
+          return `<tr><td class="l"><a href="#/match/${m.id}">${when(m.at)}</a></td><td class="l">${esc(m.mode)} · ${esc(m.map)}</td><td class="${esc(me.result)}">${esc(me.result)}</td>
+            <td>${us}-${them}</td><td>${me.kills}/${me.deaths}</td><td>${sign(me.elo_after-me.elo_before)}</td></tr>`}),"No ranked matches in the recent history.")}</section></div>`;
+  },
+  seasons:()=>`<div class="grid">${(D.seasons_full||[]).map(s=>`<section><h2>${esc(s.name)}<span class="muted">${s.ended?"final":"running"}</span></h2>${
+      s.ended?table([{h:"#"},{h:"Player",l:1},{h:"ELO"},{h:"W-L"}],s.top.map(t=>`<tr><td class="n">${t.rank}</td><td class="l">${who(t.steamid,t.name)}</td><td>${t.elo}</td><td>${t.w}-${t.l}</td></tr>`),"No ranked players.")
+      :`<p class="muted">Standings so far are the <a href="#/board/match">overall ELO board</a>. The top 3 on the last day of the month earn a ★ badge.</p>`}</section>`).join("")||'<section class="muted">No seasons yet.</section>'}</div>`,
+  how:()=>{const r=D.rules;return `<section class="prose"><h2>How ranking works</h2>
+    <p><b>Matches</b> (1v1 to 6v6 and skirmish) change your <b>overall ELO</b> and your rating on that mode's <b>ladder</b> (${r.ladders.map(esc).join(", ")}). Ratings start at ${r.start_elo}; beating a higher-rated side moves you more.</p>
+    <p><b>Placements:</b> your first ${r.placement_matches} matches move your rating twice as fast, and you join the leaderboards once they're done. Each ladder has its own placements.</p>
+    <p><b>Tiers</b> come from overall ELO: ${r.tiers.map(t=>`<span class="tier ${esc(t.name)}">${esc(t.name)}</span> ${t.min}+`).join(" · ")}.</p>
+    <p><b>Inactivity:</b> after 4 weeks without a ranked match, ratings above ${r.start_elo} slowly decay toward it. One match stops it.</p>
+    <p><b>Seasons</b> run monthly: the top 3 earn a ★ badge and ratings soft-reset halfway to ${r.start_elo}. The weekly deathmatch #1 earns ♛.</p>
+    <p><b>Deathmatch points:</b> kill +2, headshot +1, 3+ kill streak +1 per kill, death −1. <b>Levels</b> come from XP: level = ⌊√(XP/50)⌋+1.</p>
+    <p><b>In game:</b> press <code>F</code> twice or type <code>!m</code> for the menu (leaderboards, your rank, match history), or use <code>!rank</code>, <code>!top</code>, <code>!ladder 1v1</code>, <code>!history</code>.</p></section>`},
+};
+
+function route(){
+  const [,v="",a=""]=decodeURIComponent(location.hash).split("/");
+  const tabs=[["","Overview"],["board","Leaderboards"],["matches","Matches"],["seasons","Seasons"],["how","How it works"]];
+  const on=v=="match"?"matches":v=="player"?"":v;
+  $("nav").innerHTML=tabs.map(([k,t])=>`<a href="#/${k}" class="${k==on?"on":""}">${t}</a>`).join("");
+  if(!D)return;
+  $("view").innerHTML=(views[v]||views[""])(a);
+}
+function search(){
+  const q=$("q").value.trim().toLowerCase(),h=$("hits");
+  if(!q||!D){h.hidden=true;return}
+  const m=(D.players||[]).filter(p=>p.name.toLowerCase().includes(q)).slice(0,8);
+  h.innerHTML=m.length?m.map((p,i)=>`<a href="#/player/${esc(p.steamid)}" class="${i?"":"sel"}">${esc(p.name)} <span class="muted">${p.ranked?esc(p.tier)+" · "+p.elo:"placement"}</span></a>`).join(""):`<a class="muted">No player matches</a>`;
+  h.hidden=false;
+}
+async function load(){
+  try{
+    D=await (await fetch("leaderboard.json?"+Date.now())).json();
+    const s=D.server;$("cmd").textContent="connect "+s.address;
+    const season=(D.seasons_full||[]).find(x=>!x.ended);
+    $("status").innerHTML=`<span class="dot"></span><b>${esc(s.players)}</b> online · <b>${esc(s.mode)}</b> on <b>${esc(s.map)}</b> · <a href="${esc(s.discord)}">Discord</a>`+(season?` · <b>${esc(season.name)}</b>`:"");
+    $("updated").textContent="Updated "+new Date(D.updated).toLocaleString();
+    if(!D.version){$("view").innerHTML='<section class="muted">The server is updating its leaderboard format. Check back in a minute.</section>';return}
+    route();
+  }catch(e){$("status").textContent="Leaderboard temporarily unavailable.";}
+}
+window.addEventListener("hashchange",()=>{$("hits").hidden=true;$("q").value="";route();window.scrollTo(0,0)});
+$("q").addEventListener("input",search);
+$("q").addEventListener("keydown",e=>{if(e.key=="Enter"){const a=$("hits").querySelector("a[href]");if(a)location.hash=a.getAttribute("href")}if(e.key=="Escape")$("hits").hidden=true});
+document.addEventListener("click",e=>{if(!e.target.closest(".search"))$("hits").hidden=true});
+$("copy").onclick=async()=>{const b=$("copy");
+  try{await navigator.clipboard.writeText($("cmd").textContent);b.textContent="Copied!";}catch{b.textContent="Select & copy";}
+  setTimeout(()=>b.textContent="Copy",1500)};
+route();load();setInterval(load,60000);
+</script></body></html>
