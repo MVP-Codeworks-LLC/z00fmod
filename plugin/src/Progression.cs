@@ -91,11 +91,12 @@ public partial class Z00fMod
     {
         if (p is not { IsValid: true, IsBot: false }) return HookResult.Continue;
         var msg = info.GetArg(1).Trim();
-        if (msg.Length > 0 && msg[0] is not ('!' or '/' or '.') && IsMuted(p))
+        if (msg.Length > 0 && msg[0] is not ('!' or '/' or '.') && (IsMuted(p) || IsGagged(p)))
         {
-            p.PrintToChat(Prefix + $"{ChatColors.Red}You are muted.");
+            p.PrintToChat(Prefix + $"{ChatColors.Red}You are {(IsMuted(p) ? "muted" : "gagged")}.");
             return HookResult.Handled;
         }
+        if (AdminChat(p, msg)) return HookResult.Handled;
         if (!Config.ChatTags) return HookResult.Continue;
         // leave commands to CSS / MatchZy
         if (msg.Length == 0 || msg[0] is '!' or '/' or '.') return HookResult.Continue;

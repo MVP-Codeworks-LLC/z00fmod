@@ -21,8 +21,9 @@ except the backup timer.
     sudo scripts/deploy.sh web
     sudo scripts/deploy.sh server   # scripts + units + daemon-reload; cs2 picks unit changes up on next restart
 
-The plugin hot-reloads when the dll changes (`PluginHotReloadEnabled`): deploy.sh renames a staged
-copy into place, so do **not** also run `css_plugins reload` (two reloads race and log an error).
+The plugin hot-reloads when the dll *changes* (`PluginHotReloadEnabled`): deploy.sh copies it in
+place (a rename is not seen) and falls back to `css_plugins reload` only if no load line appears in
+20 s. Do not reload by hand as well: two reloads race and log an error.
 `/home/cs2/z00fmod` on SRV54 is a read-only copy written by deploy.sh; don't edit it.
 
 ## Runtime facts
@@ -34,6 +35,11 @@ copy into place, so do **not** also run `css_plugins reload` (two reloads race a
 - `update.sh` always starts cs2 again, even if steamcmd fails.
 - Secrets: `/home/cs2/cs2.env` (GSLT), `rcon_password` in `cfg/server.cfg`. Never commit them.
 - Data: `plugins/Z00fMod/z00f.db` (SQLite, WAL). Read it with `sqlite3 -readonly`; snapshot with `.backup`.
+- Admin commands are all `@css/root`; `AdminTools.cs` holds player control / gag / match control /
+  `@msg` admin chat, with group targets (`@all @t @ct @alive @dead @bots @humans @me`) and CSS
+  immunity. Never reuse a MatchZy command name (`css_god`, `css_pause`, `css_team`, `css_asay`,
+  `css_restart`, `css_map` …): check `strings MatchZy.dll | grep ^css_` first. `!give` takes only
+  `GiveableWeapons`. Every action goes through `LogAdmin` (table `admin_log`).
 - Admins: `configs/admins.json` (CSS) **and** `cfg/MatchZy/admins.json` — keep both in step;
   reload with console `css_admins_reload`.
 

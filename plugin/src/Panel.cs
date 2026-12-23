@@ -315,7 +315,10 @@ public partial class Z00fMod
 
     private PanelPage AdminPage(CCSPlayerController p) => Page("Admin", new[]
     {
-        Sub("Players (kick / mute / ban)", () => Page("Pick a player", OtherHumans(p).Select(t => Sub(Short(t.PlayerName), () => PlayerActionsPage(t))))),
+        Sub("Players", () => Page("Pick a player", AllTargets(p).Select(t => Sub(Short((t == p ? "(you) " : t.IsBot ? "(bot) " : "") + t.PlayerName), () => PlayerActionsPage(t))))),
+        Sub("Everyone…", EveryonePage),
+        Sub("Announce", () => Page("Announce (centre + chat)", AnnouncePresets.Select(m => Do(m, $"css_announce {m}")))),
+        Sub("Who's online", WhoPage),
         Sub($"Reports ({Query("SELECT COUNT(*) FROM reports WHERE handled=0")[0][0]} open)", ReportsPage),
         Sub("Server mode", () => Page($"Mode (now {_state.Mode})", Modes.Values.Select(m => Do($"{m.Name} — {Short(m.Desc, 22)}", $"css_mode {m.Name}")))),
         Sub("Change map", () => Page("Change map", AllMaps().Select(m => Do(m, $"css_changemap {m}")).Prepend(Do("Start a map vote now", "css_mapvote")))),
@@ -326,6 +329,10 @@ public partial class Z00fMod
             Do("End warmup", "css_endwarmup"),
             Do("Swap teams", "css_swap"),
             Do("Scramble teams", "css_scramble"),
+            Do("Pause the match", "css_pausegame"),
+            Do("Unpause the match", "css_unpausegame"),
+            Sub("End this round…", () => Page("End the round as", new[] { Do("Terrorists win", "css_endround t"), Do("CTs win", "css_endround ct"), Do("Draw", "css_endround draw") })),
+            Sub("Map time…", () => Page("Map time", new[] { 5, 10, 20, -5 }.Select(m => Do(m > 0 ? $"+{m} minutes" : $"{m} minutes", $"css_extend {m}")))),
         })),
         Sub("Bots", () => Page("Bots", new[]
         {
@@ -346,6 +353,7 @@ public partial class Z00fMod
         {
             Do("Show the next advert now", "css_advert"),
             Do("Reload Z00fMod config", "css_zreload"),
+            Do("List admin commands in chat", "css_adminhelp"),
             Sub("End the season now…", () => Page("End season? (soft-resets ELO)", new[] { Do("Yes, end it", "css_seasonend confirm") })),
         })),
     });
@@ -357,22 +365,82 @@ public partial class Z00fMod
     {
         var id = $"#{t.UserId}";
         string R(string r) => r == "No reason given" ? "" : " " + r;
-        return Page(Short(t.PlayerName), new[]
+        var items = new List<PanelItem>
         {
-            Sub("Kick", () => Page("Kick: reason", AdminReasons.Select(r => Do(r, $"css_kick {id}{R(r)}")))),
-            Sub("Mute (chat + voice)", () => Page("Mute for", new[] { 10, 30, 60, 1440 }.Select(m => Do(m < 1440 ? $"{m} minutes" : "1 day", $"css_mute {id} {m}")))),
-            Do("Unmute", $"css_unmute {id}"),
-            Sub("Reset ratings…", () => Page("Reset ratings? (history kept)", new[] { Do("Yes, reset", $"css_rankreset {id} confirm") })),
-            Sub("Ban", () => Page("Ban for", BanLengths.Select(b => Sub(b.Label, () =>
-                Page($"Ban {b.Label}: reason", AdminReasons.Select(r => Do(r, $"css_ban {id} {b.Minutes}{R(r)}"))))))),
+            Sub("Punish", () => Page($"Punish {Short(t.PlayerName, 16)}", new[]
+            {
+                Do("Slay", $"css_slay {id}"),
+                Sub("Slap", () => Page("Slap", new[] { 0, 10, 25, 50 }.Select(d => Do(d == 0 ? "No damage" : $"{d} damage", $"css_slap {id} {d}")))),
+                Sub("Freeze", () => Page("Freeze for", new[] { 5, 10, 30, 0 }.Select(x => Do(x == 0 ? "Until unfrozen" : $"{x} seconds", $"css_freeze {id} {x}")))),
+                Do("Unfreeze", $"css_unfreeze {id}"),
+                Do("Strip weapons (keep knife)", $"css_strip {id}"),
+            })),
+            Sub("Chat", () => Page($"Chat: {Short(t.PlayerName, 18)}", new[]
+            {
+                Sub("Mute (chat + voice)", () => Page("Mute for", new[] { 10, 30, 60, 1440 }.Select(m => Do(m < 1440 ? $"{m} minutes" : "1 day", $"css_mute {id} {m}")))),
+                Do("Unmute", $"css_unmute {id}"),
+                Sub("Gag (text chat only)", () => Page("Gag for", new[] { 10, 30, 60, 1440 }.Select(m => Do(m < 1440 ? $"{m} minutes" : "1 day", $"css_gag {id} {m}")))),
+                Do("Ungag", $"css_ungag {id}"),
+            })),
+            Sub("Help & fun", () => Page($"{Short(t.PlayerName, 18)}", new[]
+            {
+                Do("Respawn (if dead)", $"css_respawn {id}"),
+                Do("Bring to me", $"css_bring {id}"),
+                Do("Go to them", $"css_goto {id}"),
+                Do("Noclip on/off", $"css_noclip {id}"),
+                Do("God mode on/off", $"css_godmode {id}"),
+                Sub("Set health", () => Page("Health", new[] { 1, 50, 100, 200, 500 }.Select(h => Do($"{h} HP", $"css_hp {id} {h}")))),
+                Sub("Give weapon", () => GivePage(id)),
+            })),
             Sub("Move to team", () => Page("Move to", new[]
             {
-                new PanelItem("Terrorists", _ => { if (t.IsValid) t.ChangeTeam(CsTeam.Terrorist); }),
-                new PanelItem("Counter-Terrorists", _ => { if (t.IsValid) t.ChangeTeam(CsTeam.CounterTerrorist); }),
-                new PanelItem("Spectators", _ => { if (t.IsValid) t.ChangeTeam(CsTeam.Spectator); }),
+                Do("Terrorists", $"css_setteam {id} t"),
+                Do("Counter-Terrorists", $"css_setteam {id} ct"),
+                Do("Spectators", $"css_setteam {id} spec"),
             })),
-        });
+        };
+        if (!t.IsBot)
+        {
+            items.Add(Sub("Kick", () => Page("Kick: reason", AdminReasons.Select(r => Do(r, $"css_kick {id}{R(r)}")))));
+            items.Add(Sub("Ban", () => Page("Ban for", BanLengths.Select(b => Sub(b.Label, () =>
+                Page($"Ban {b.Label}: reason", AdminReasons.Select(r => Do(r, $"css_ban {id} {b.Minutes}{R(r)}"))))))));
+            items.Add(Sub("Reset ratings…", () => Page("Reset ratings? (history kept)", new[] { Do("Yes, reset", $"css_rankreset {id} confirm") })));
+        }
+        return Page(Short(t.PlayerName), items);
     }
+
+    private static readonly (string Group, string[] Weapons)[] GiveGroups =
+    {
+        ("Rifles", new[] { "ak47", "m4a1", "m4a1_silencer", "awp", "ssg08", "aug", "sg556", "famas", "galilar", "scar20", "g3sg1" }),
+        ("SMGs", new[] { "mp9", "mac10", "mp7", "mp5sd", "ump45", "p90", "bizon" }),
+        ("Heavy", new[] { "nova", "xm1014", "mag7", "sawedoff", "m249", "negev" }),
+        ("Pistols", new[] { "deagle", "glock", "usp_silencer", "hkp2000", "p250", "fiveseven", "tec9", "cz75a", "elite", "revolver" }),
+        ("Grenades", new[] { "hegrenade", "flashbang", "smokegrenade", "molotov", "incgrenade", "decoy" }),
+        ("Gear", new[] { "knife", "taser", "item_assaultsuit", "item_kevlar", "item_defuser" }),
+    };
+
+    private PanelPage GivePage(string target) =>
+        Page("Give", GiveGroups.Select(g => Sub(g.Group, () => Page(g.Group, g.Weapons.Select(w => Do(w.Replace("item_", ""), $"css_give {target} {w}"))))));
+
+    private PanelPage EveryonePage() => Page("Everyone", new[]
+    {
+        Sub("Respawn everyone dead", () => Page("Respawn", new[] { Do("Everyone dead", "css_respawn @dead") })),
+        Sub("Freeze", () => Page("Freeze everyone", new[] { Do("Everyone, 10 s", "css_freeze @alive 10"), Do("Everyone, until unfrozen", "css_freeze @alive 0"), Do("Unfreeze everyone", "css_unfreeze @alive") })),
+        Sub("Slay", () => Page("Slay", new[] { Do("All Terrorists", "css_slay @t"), Do("All CTs", "css_slay @ct"), Do("All bots", "css_slay @bots") })),
+        Sub("Give everyone a weapon", () => GivePage("@alive")),
+        Do("Strip everyone's weapons", "css_strip @alive"),
+        Do("Bring everyone to me", "css_bring @alive"),
+        Sub("Move everyone", () => Page("Move everyone to", new[] { Do("Spectators", "css_setteam @humans spec") })),
+    });
+
+    private PanelPage WhoPage() =>
+        Page("Who's online", Utilities.GetPlayers().Where(x => x is { IsValid: true, IsHLTV: false }).OrderBy(x => x.Team).Select(x =>
+            Info($"#{x.UserId} {Short(x.PlayerName, 16)} {x.Team switch { CsTeam.Terrorist => "T", CsTeam.CounterTerrorist => "CT", CsTeam.Spectator => "SPEC", _ => "-" }}"
+                 + (x.IsBot ? " bot" : "") + (IsAdmin(x) ? " admin" : "") + (IsMuted(x) ? " muted" : "") + (IsGagged(x) ? " gagged" : "") + (x.PawnIsAlive ? "" : " dead"))));
+
+    private static IEnumerable<CCSPlayerController> AllTargets(CCSPlayerController me) =>
+        Utilities.GetPlayers().Where(x => x is { IsValid: true, IsHLTV: false } && x.Connected == PlayerConnectedState.Connected)
+            .OrderBy(x => x.IsBot).ThenBy(x => x != me).ThenBy(x => x.PlayerName);
 
     private PanelPage ReportsPage() =>
         Page("Open reports", Query("SELECT id, reporter, target, target_id, reason FROM reports WHERE handled=0 ORDER BY id DESC LIMIT 15").Select(r =>

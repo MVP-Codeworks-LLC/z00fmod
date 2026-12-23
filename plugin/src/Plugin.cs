@@ -76,6 +76,7 @@ public partial class Z00fMod : BasePlugin, IPluginConfig<Z00fConfig>
     private void OnMapStart(string map)
     {
         _streaks.Clear();
+        ClearAdminToolState();
         _rtvVotes.Clear();
         _nominations.Clear();
         _activeVote = null;
@@ -203,6 +204,7 @@ public partial class Z00fMod : BasePlugin, IPluginConfig<Z00fConfig>
             Say(player, "{gold}Admin:{default} !changemap <name> !maps !mapvote !ws <id> !wsadd <name> <id> !wreset !advert !zreload");
             Say(player, "{gold}Tournament:{default} !tcreate <name> !tstart !tnext !twin <name> !tcancel !unloadmatch");
             Say(player, "{gold}Moderation:{default} !kick !ban <name> <min|0> [reason] !unban !bans !mute <name> [min] !unmute !reports !rclose <id> !seasonend confirm !rankreset <name> confirm");
+            Say(player, "{gold}Player tools:{default} !slay !slap !freeze !godmode !noclip !respawn !give !bring !gag … (targets @all @t @ct) · @msg = admin chat · {gold}!adminhelp{default} for all");
         }
     }
 
