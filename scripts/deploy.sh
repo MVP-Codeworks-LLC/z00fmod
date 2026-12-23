@@ -30,12 +30,18 @@ deploy_plugin() {
     # source copy on the box, for reading only (git on SRV137 is the source of truth)
     sudo rm -rf /home/cs2/z00fmod && sudo mkdir -p /home/cs2/z00fmod && sudo cp -r \$B/src \$B/Z00fMod.csproj /home/cs2/z00fmod/
     echo 'Read-only copy. Source of truth: git@SRV137:z00fmod.git (plugin/). Deploy with scripts/deploy.sh there.' | sudo tee /home/cs2/z00fmod/README > /dev/null
-    # stage next to the live files, then rename: CounterStrikeSharp hot-reloads once, on a complete dll
+    # Copy in place: CounterStrikeSharp hot-reloads on a *change* to the dll (a rename is not seen).
+    # Never also send css_plugins reload while the watcher fires: two reloads race. Fall back to it
+    # only if no new load line shows up in 20 s.
+    LOG=/home/cs2/cs2-ds/game/csgo/addons/counterstrikesharp/logs/log-Z00fMod\$(date -u +%Y%m%d).txt
+    before=\$(sudo cat \$LOG 2>/dev/null | grep -c 'Z00fMod\] loaded')
     sudo -u cs2 cp out/Z00fMod.pdb $PL/Z00fMod.pdb
-    sudo -u cs2 cp out/Z00fMod.dll $PL/.Z00fMod.dll.new && sudo -u cs2 mv -f $PL/.Z00fMod.dll.new $PL/Z00fMod.dll
+    sudo -u cs2 cp out/Z00fMod.dll $PL/Z00fMod.dll
     sudo -u cs2 rm -rf \$B
-    for i in \$(seq 1 20); do sleep 1; sudo -u cs2 tmux capture-pane -pt cs2 -S -50 | grep -q 'Finished loading plugin Z00fMod' && break; done
-    sudo -u cs2 tmux capture-pane -pt cs2 -S -60 | grep -E 'Z00fMod\] loaded|Finished loading plugin Z00fMod|EROR' | tail -3
+    ok=0; for i in \$(seq 1 20); do sleep 1; [ \$(sudo cat \$LOG 2>/dev/null | grep -c 'Z00fMod\] loaded') -gt \$before ] && { ok=1; break; }; done
+    if [ \$ok = 0 ]; then echo 'no hot reload seen; sending css_plugins reload Z00fMod'; sudo /home/cs2/console.sh 'css_plugins reload Z00fMod'
+      for i in \$(seq 1 20); do sleep 1; [ \$(sudo cat \$LOG 2>/dev/null | grep -c 'Z00fMod\] loaded') -gt \$before ] && { ok=1; break; }; done; fi
+    [ \$ok = 1 ] && sudo tail -1 \$LOG || echo 'WARNING: Z00fMod did not report loaded; check the console'
     echo backup: \$BK"
 }
 
