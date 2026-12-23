@@ -15,6 +15,10 @@ except the backup timer.
 | `scripts/` | `deploy.sh`, `backup.sh` (run on SRV137) | — |
 | `ops/srv137/` | `cs2-arena-backup.{service,timer}` (installed on SRV137, keep byte-identical) | — |
 
+**Admin manual** (for the server's admins, not for agents): private Claude Doc
+https://claude.ai/artifact/2pNAuvpVQ2S1EVZFEnjumw — menu, targets, every command, conduct. Update it
+when commands, menu pages, ranking rules or the server name change.
+
 ## Deploy (commit first: it deploys `git archive HEAD`)
 
     sudo scripts/deploy.sh plugin   # build on SRV54, back up dll + DB to /home/cs2/backups/deploy-*, swap dll
@@ -40,6 +44,16 @@ place (a rename is not seen) and falls back to `css_plugins reload` only if no l
   immunity. Never reuse a MatchZy command name (`css_god`, `css_pause`, `css_team`, `css_asay`,
   `css_restart`, `css_map` …): check `strings MatchZy.dll | grep ^css_` first. `!give` takes only
   `GiveableWeapons`. Every action goes through `LogAdmin` (table `admin_log`).
+- **Server name** = `hostname` in `cfg/server.cfg` (not in this repo: the file holds the RCON
+  password), currently `EZGG.net | Bean's Beef-Arena | 1v1-6v6, FFA, GunGame [RANKS]`. CS2 cuts it at
+  **63 characters**: check with console `hostname` after a change. During a MatchZy match the name
+  comes from `matchzy_hostname_format` in `cfg/MatchZy/config_override.cfg`. Back up both as
+  `.bak-<UTC stamp>` before editing; apply live with console `hostname "..."`.
+- **Testing admin commands on an empty server:** bots only join once a human is on
+  (`bot_join_after_player 1`, the engine default). Set it to 0, `bot_add_t` / `bot_add_ct`,
+  `css_respawn @dead` (they join dead), test, then `bot_kick` (it skips spectator bots: `kickid`
+  those), `bot_quota 0`, `bot_join_after_player 1`, and `css_autobots on` if `!bot` paused it.
+  The GOTV relay counts as a bot in server-browser queries but is not a player.
 - Admins: `configs/admins.json` (CSS) **and** `cfg/MatchZy/admins.json` — keep both in step;
   reload with console `css_admins_reload`.
 
