@@ -10,14 +10,14 @@ KEEP=30
 mkdir -p "$DEST"; chmod 700 "$DEST"
 day=$(date -u +%F)
 tmp="$DEST/.$day.tar.gz.part"
-trap 'rm -f "$tmp"' EXIT
+trap 'rm -f "$tmp" "$tmp.list"' EXIT
 
 ssh srv-54 'set -e
   C=/home/cs2/cs2-ds/game/csgo; PL=$C/addons/counterstrikesharp/plugins/Z00fMod
   S=$(sudo mktemp -d); sudo sqlite3 "$PL/z00f.db" ".backup $S/z00f.db"; sudo sqlite3 "$S/z00f.db" "PRAGMA quick_check" | grep -qx ok
   sudo cp -p "$PL/state.json" "$S/" 2>/dev/null || true
   sudo tar -cz --ignore-failed-read \
-    -C "$S" z00f.db $(cd "$S" && ls state.json 2>/dev/null) \
+    -C "$S" z00f.db $(sudo test -f "$S/state.json" && echo state.json) \
     -C / home/cs2/cs2-ds/game/csgo/addons/counterstrikesharp/configs home/cs2/cs2-ds/game/csgo/cfg home/cs2/cs2-ds/game/csgo/matches \
          home/cs2/cs2.env home/cs2/start.sh home/cs2/update.sh home/cs2/auto-update.sh home/cs2/console.sh home/cs2/new-match.sh \
          home/cs2/web/index.html home/cs2/z00fmod etc/systemd/system/cs2.service etc/systemd/system/cs2-autoupdate.service \
@@ -26,8 +26,8 @@ ssh srv-54 'set -e
 
 # verify before keeping it
 gzip -t "$tmp"
-tar -tzf "$tmp" | grep -qx 'z00f.db' || { echo "backup has no z00f.db"; exit 1; }
-chmod 600 "$tmp"; mv -f "$tmp" "$DEST/$day.tar.gz"
+tar -tzf "$tmp" > "$tmp.list"; grep -qx 'z00f.db' "$tmp.list" || { echo "backup has no z00f.db"; exit 1; }
+rm -f "$tmp.list"; chmod 600 "$tmp"; mv -f "$tmp" "$DEST/$day.tar.gz"
 ls -1t "$DEST"/*.tar.gz | tail -n +$((KEEP + 1)) | xargs -r rm -f
 echo "backup ok: $DEST/$day.tar.gz ($(du -h "$DEST/$day.tar.gz" | cut -f1))"
 
