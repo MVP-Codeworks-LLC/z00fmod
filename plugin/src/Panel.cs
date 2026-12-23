@@ -4,7 +4,9 @@ using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Core.Attributes.Registration;
 using CounterStrikeSharp.API.Modules.Admin;
 using CounterStrikeSharp.API.Modules.Commands;
+using CounterStrikeSharp.API.Modules.UserMessages;
 using CounterStrikeSharp.API.Modules.Utils;
+using Microsoft.Extensions.Logging;
 
 namespace Z00fMod;
 
@@ -22,9 +24,9 @@ internal class PanelSession
 {
     public readonly Stack<PanelPage> Pages = new();
     public ulong LastButtons;
-    public int Ticks;
     public DateTime LastInput = DateTime.UtcNow;
     public MoveType_t? PrevMove;
+    public string? Html; // rebuilt only when the page or cursor changes
 }
 
 /// <summary>
@@ -42,6 +44,7 @@ public partial class Z00fMod
     private void StartPanels()
     {
         RegisterListener<Listeners.OnTick>(OnPanelTick);
+        HookCenterTextForPanels();
         RegisterListener<Listeners.OnMapStart>(_ => { _panels.Clear(); _openKeys.Clear(); });
         RegisterListener<Listeners.OnClientDisconnect>(slot => { _panels.Remove(slot); _openKeys.Remove(slot); });
     }
@@ -54,7 +57,8 @@ public partial class Z00fMod
         s.Pages.Push(root);
         ClosePanel(p);
         _panels[p.Slot] = s;
-        DrawPanel(p, s);
+        s.Html = PanelHtml(s);
+        p.PrintToCenterHtml(s.Html, 1);
     }
 
     private void ClosePanel(CCSPlayerController p)
@@ -97,8 +101,10 @@ public partial class Z00fMod
             if (dirty) s.LastInput = DateTime.UtcNow;
             else if ((DateTime.UtcNow - s.LastInput).TotalSeconds > Config.MenuIdleCloseSeconds) { ClosePanel(p); continue; }
 
-            // the centre panel fades on its own, and other HUD prints replace it: repaint a few times a second
-            if (dirty || ++s.Ticks % 16 == 0) DrawPanel(p, s);
+            // Repaint every tick, like CounterStrikeSharp's own centre menus. A gap between prints lets the
+            // panel fade and pop back in (the white flash), and lets warmup/respawn text take its place.
+            if (dirty || s.Html == null) s.Html = PanelHtml(s);
+            p.PrintToCenterHtml(s.Html, 1);
         }
     }
 
@@ -134,7 +140,29 @@ public partial class Z00fMod
         return item.KeepOpen;
     }
 
-    private void DrawPanel(CCSPlayerController p, PanelSession s)
+    /// <summary>True while the player has the menu open: other centre-screen prints must leave it alone.</summary>
+    internal bool PanelOpen(CCSPlayerController p) => _panels.ContainsKey(p.Slot);
+
+    /// <summary>
+    /// Centre text (TextMsg, HUD_PRINTCENTER) from the game or another plugin, such as MatchZy's warmup
+    /// messages, replaces the centre HTML panel. Drop it for players who have the menu open.
+    /// </summary>
+    private void HookCenterTextForPanels()
+    {
+        var id = 0;
+        try { using var probe = UserMessage.FromPartialName("TextMsg"); id = probe?.Id ?? 0; }
+        catch (Exception e) { Logger.LogWarning("[Z00fMod] TextMsg lookup failed: {Err}", e.Message); }
+        if (id <= 0) { Logger.LogWarning("[Z00fMod] TextMsg user message not found; menu may be covered by centre text"); return; }
+        HookUserMessage(id, um =>
+        {
+            if (_panels.Count == 0 || um.ReadUInt("dest") != 4) return HookResult.Continue; // 4 = HUD_PRINTCENTER
+            foreach (var p in um.Recipients.ToList())
+                if (p is { IsValid: true } && _panels.ContainsKey(p.Slot)) um.Recipients.Remove(p);
+            return HookResult.Continue;
+        }, HookMode.Pre);
+    }
+
+    private string PanelHtml(PanelSession s)
     {
         var page = s.Pages.Peek();
         var first = Math.Clamp(page.Cursor - PanelRows / 2, 0, Math.Max(0, page.Items.Count - PanelRows));
@@ -150,7 +178,7 @@ public partial class Z00fMod
         }
         if (first + PanelRows < page.Items.Count) html += "<br><font color='#888'>▼</font>";
         html += $"<br><font class='fontSize-s' color='#888'>W/S move · E select · A {(s.Pages.Count > 1 ? "back" : "close")} · R close</font>";
-        p.PrintToCenterHtml(html, 1);
+        return html;
     }
 
     private static string Esc(string s) => WebUtility.HtmlEncode(s);

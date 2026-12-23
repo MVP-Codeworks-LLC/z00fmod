@@ -62,7 +62,7 @@ public partial class Z00fMod
     public HookResult OnRoundStartHud(EventRoundStart ev, GameEventInfo info)
     {
         if (!Config.RoundHud || IsDmBase) return HookResult.Continue;
-        AddTimer(0.5f, () => { foreach (var p in Humans().Where(WantsHud)) p.PrintToCenterHtml(HudHtml(p), 6); });
+        AddTimer(0.5f, () => { foreach (var p in Humans().Where(p => WantsHud(p) && !PanelOpen(p))) p.PrintToCenterHtml(HudHtml(p), 6); });
         return HookResult.Continue;
     }
 
@@ -73,7 +73,7 @@ public partial class Z00fMod
         if (!Config.RoundHud || !IsDmBase || ev.Userid is not { IsValid: true, IsBot: false } p) return HookResult.Continue;
         if (!_hudShownThisMap.Add(p.SteamID)) return HookResult.Continue;
         var slot = p.Slot;
-        AddTimer(1f, () => { var pl = Utilities.GetPlayerFromSlot(slot); if (pl is { IsValid: true } && WantsHud(pl)) pl.PrintToCenterHtml(HudHtml(pl), 6); });
+        AddTimer(1f, () => { var pl = Utilities.GetPlayerFromSlot(slot); if (pl is { IsValid: true } && WantsHud(pl) && !PanelOpen(pl)) pl.PrintToCenterHtml(HudHtml(pl), 6); });
         return HookResult.Continue;
     }
 
@@ -92,7 +92,7 @@ public partial class Z00fMod
         var name = count switch { 2 => "DOUBLE KILL", 3 => "TRIPLE KILL", 4 => "QUAD KILL", >= 5 => "RAMPAGE", _ => null };
         if (name == null) return HookResult.Continue;
         PlaySound(k, Config.SoundMultiKill);
-        foreach (var p in Humans())
+        foreach (var p in Humans().Where(p => !PanelOpen(p)))
             p.PrintToCenterHtml($"<font color='#ff4d4d'><b>{name}!</b></font><br><font color='#fff'>{System.Net.WebUtility.HtmlEncode(k.PlayerName)}</font>", 3);
         if (count >= 4) SayAll($"{{red}}{name}{{default}} by {{gold}}{k.PlayerName}{{default}}!");
         return HookResult.Continue;

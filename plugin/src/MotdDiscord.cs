@@ -35,7 +35,7 @@ public partial class Z00fMod
                 .Replace("{mode}", _state.Mode)
                 .Replace("{map}", Server.MapName)
                 .Replace("{url}", Config.DiscordUrl));
-        if (!string.IsNullOrWhiteSpace(Config.MotdCenterHtml))
+        if (!string.IsNullOrWhiteSpace(Config.MotdCenterHtml) && !PanelOpen(p))
             p.PrintToCenterHtml(Config.MotdCenterHtml.Replace("{player}", p.PlayerName), 8);
     }
 

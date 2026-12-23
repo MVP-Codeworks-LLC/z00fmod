@@ -120,6 +120,7 @@ public class Z00fConfig : BasePluginConfig
     [JsonPropertyName("WebExportSeconds")] public float WebExportSeconds { get; set; } = 60f;
 
     // ---- Polish & feel ----
+    [JsonPropertyName("DropKnife")] public bool DropKnife { get; set; } = true; // mp_drop_knife_enable 1 in every mode (G drops the knife)
     [JsonPropertyName("RoundHud")] public bool RoundHud { get; set; } = true;
     [JsonPropertyName("MultiKillWindowSeconds")] public float MultiKillWindowSeconds { get; set; } = 4f;
     [JsonPropertyName("SoundLevelUp")] public string SoundLevelUp { get; set; } = "sounds/ui/xp_levelup.vsnd";

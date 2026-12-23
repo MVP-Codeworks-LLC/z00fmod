@@ -151,6 +151,22 @@ public partial class Z00fMod
         }
     }
 
+    /// <summary>
+    /// Settings that hold in every mode. server.cfg alone is not enough: the game-mode defaults, MatchZy's
+    /// configs and our mode cfgs run after it, and they left mp_drop_knife_enable back at 0.
+    /// </summary>
+    private void ApplyServerDefaults()
+    {
+        if (Config.DropKnife) Server.ExecuteCommand("mp_drop_knife_enable 1");
+    }
+
+    [GameEventHandler]
+    public HookResult OnRoundStartDefaults(EventRoundStart ev, GameEventInfo info)
+    {
+        ApplyServerDefaults(); // MatchZy runs live.cfg/knife.cfg when a match goes live
+        return HookResult.Continue;
+    }
+
     /// <summary>Runs a few seconds after every map start.</summary>
     private void ApplyModeOnMapStart()
     {
@@ -170,10 +186,11 @@ public partial class Z00fMod
             return;
         }
         Server.ExecuteCommand($"exec z00f/movement_default.cfg; exec z00f/mode_{m.Name}.cfg");
+        ApplyServerDefaults();
         // MatchZy execs MatchZy/config.cfg + config_override.cfg after our 3s timer and resets
         // per-mode values (e.g. matchzy_minimum_ready_required back to 2). Re-apply once it's done.
         if (m.Kind == ModeKind.Match)
-            AddTimer(12.0f, () => { if (_state.Mode == m.Name) Server.ExecuteCommand($"exec z00f/mode_{m.Name}.cfg"); });
+            AddTimer(12.0f, () => { if (_state.Mode == m.Name) { Server.ExecuteCommand($"exec z00f/mode_{m.Name}.cfg"); ApplyServerDefaults(); } });
     }
 
     /// <summary>MatchZy only in match modes; each external mode's plugin only while that mode is active.</summary>
