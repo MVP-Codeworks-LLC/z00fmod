@@ -34,7 +34,7 @@ deploy_plugin() {
     # Never also send css_plugins reload while the watcher fires: two reloads race. Fall back to it
     # only if no new load line shows up in 20 s.
     LOG=/home/cs2/cs2-ds/game/csgo/addons/counterstrikesharp/logs/log-Z00fMod\$(date -u +%Y%m%d).txt
-    before=\$(sudo cat \$LOG 2>/dev/null | grep -c 'Z00fMod\] loaded')
+    before=\$(sudo cat \$LOG 2>/dev/null | grep -c 'Z00fMod\] loaded' || true) # grep -c exits 1 on a zero count, which set -e would treat as a failure
     sudo -u cs2 cp out/Z00fMod.pdb $PL/Z00fMod.pdb
     sudo -u cs2 cp out/Z00fMod.dll $PL/Z00fMod.dll
     sudo -u cs2 rm -rf \$B
