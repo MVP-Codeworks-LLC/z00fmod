@@ -62,10 +62,10 @@ public partial class Z00fMod : BasePlugin, IPluginConfig<Z00fConfig>
         AddCommandListener("say_team", (p, i) => OnSay(p, i, true));
         StartWebExport(exportNow: hotReload);
         if (hotReload) foreach (var p in Humans()) ApplyTags(p);
-        if (hotReload && BigHeadOn) ApplyAllHeads();
 
         RegisterListener<Listeners.OnMapStart>(OnMapStart);
         RegisterListener<Listeners.OnClientDisconnect>(OnClientDisconnect);
+        RegisterListener<Listeners.OnServerPostEntityThink>(ApplyHeads);
 
         StartPanels();
         StartDiscordAdvert();

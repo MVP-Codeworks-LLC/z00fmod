@@ -31,30 +31,30 @@ public partial class Z00fMod
     private float HeadScaleOf(CCSPlayerController p) =>
         BigHeadOn ? Math.Clamp(_headScale.GetValueOrDefault(p.Slot, NormalHead), BigHeadMin, BigHeadMax) : NormalHead;
 
-    private void ApplyHead(CCSPlayerController p)
+    /// <summary>
+    /// The game puts every head back to 1 while it runs the entities' think, each tick, whatever the mutator
+    /// flag says. So write our sizes right after that, before the tick is sent to players. Writing once per
+    /// kill does not last. Turning big heads off needs no cleanup: the game's own reset does it.
+    /// </summary>
+    private void ApplyHeads()
     {
-        if (p is not { IsValid: true, IsHLTV: false } || p.PlayerPawn.Value is not { IsValid: true } pawn) return;
-        pawn.BigHeadScale = HeadScaleOf(p);
-        Utilities.SetStateChanged(pawn, "CCSPlayerPawn", "m_flBigHeadScale");
+        if (_headScale.Count == 0 || !BigHeadOn) return;
+        foreach (var slot in _headScale.Keys)
+        {
+            if (Utilities.GetPlayerFromSlot(slot) is not { IsValid: true } p || p.PlayerPawn.Value is not { IsValid: true } pawn) continue;
+            pawn.BigHeadScale = HeadScaleOf(p);
+            Utilities.SetStateChanged(pawn, "CCSPlayerPawn", "m_flBigHeadScale");
+        }
     }
 
-    private void ApplyAllHeads()
-    {
-        foreach (var p in Utilities.GetPlayers()) ApplyHead(p);
-    }
-
-    private void ChangeHead(CCSPlayerController p, float delta)
-    {
+    private void ChangeHead(CCSPlayerController p, float delta) =>
         _headScale[p.Slot] = Math.Clamp(HeadScaleOf(p) + delta, BigHeadMin, BigHeadMax);
-        ApplyHead(p);
-    }
 
     private void SetBigHead(bool on)
     {
         _state.BigHead = on;
         SaveState();
         _headScale.Clear();
-        ApplyAllHeads();
     }
 
     /// <summary>Called when the mode changes: a mode that doesn't allow big heads turns the switch off.</summary>
@@ -79,15 +79,6 @@ public partial class Z00fMod
         return HookResult.Continue;
     }
 
-    [GameEventHandler]
-    public HookResult OnPlayerSpawnBigHead(EventPlayerSpawn ev, GameEventInfo info)
-    {
-        if (!BigHeadOn || ev.Userid is not { IsValid: true } p) return HookResult.Continue;
-        var slot = p.Slot;
-        Server.NextFrame(() => { if (BigHeadOn && Utilities.GetPlayerFromSlot(slot) is { } pl) ApplyHead(pl); });
-        return HookResult.Continue;
-    }
-
     [ConsoleCommand("css_bighead", "!bighead on | off | reset | status | <max size, 1.5-4>")]
     [RequiresPermissions("@css/root")]
     public void CmdBigHead(CCSPlayerController? a, CommandInfo i)
@@ -104,7 +95,7 @@ public partial class Z00fMod
         if (sized)
         {
             _state.BigHeadMax = max;
-            if (_state.BigHead) { SaveState(); ApplyAllHeads(); } else SetBigHead(true);
+            if (_state.BigHead) SaveState(); else SetBigHead(true);
             AnnounceBigHead();
             LogAdmin(a, "set big heads to", X(max), "");
             return;
@@ -125,7 +116,6 @@ public partial class Z00fMod
                 break;
             case "reset":
                 _headScale.Clear();
-                ApplyAllHeads();
                 SayAll("All heads are back to normal size.");
                 LogAdmin(a, "reset", "head sizes", "");
                 break;
