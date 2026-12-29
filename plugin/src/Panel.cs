@@ -372,6 +372,7 @@ public partial class Z00fMod
             Do("Auto bots ON", "css_autobots on"),
             Do("Auto bots OFF", "css_autobots off"),
         })),
+        Sub("Big heads", BigHeadPage),
         Sub("Weapon round", () => Page("Weapon round", Config.WeaponPresets.Keys.Select(k => new PanelItem(k, _ => ApplyWeaponPreset(k)))
             .Append(Do("Back to normal", "css_wreset")))),
         Sub("Tournament", TournamentAdminPage),

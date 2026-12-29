@@ -187,6 +187,7 @@ public partial class Z00fMod
         }
         Server.ExecuteCommand($"exec z00f/movement_default.cfg; exec z00f/mode_{m.Name}.cfg");
         ApplyServerDefaults();
+        if (BigHeadOn) AnnounceBigHead();
         // MatchZy execs MatchZy/config.cfg + config_override.cfg after our 3s timer and resets
         // per-mode values (e.g. matchzy_minimum_ready_required back to 2). Re-apply once it's done.
         if (m.Kind == ModeKind.Match)
@@ -275,6 +276,7 @@ public partial class Z00fMod
         }
         _state.Mode = m.Name;
         SaveState();
+        BigHeadOnModeChange();
         _weaponPreset = null;
         SayAll($"Switching to {{gold}}{m.Name}{{default}} mode...");
         _ggLevels.Clear();

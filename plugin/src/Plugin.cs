@@ -14,6 +14,9 @@ namespace Z00fMod;
 public class Z00fState
 {
     public string Mode { get; set; } = "1v1";
+    public bool BigHead { get; set; }
+    /// <summary>Set by !bighead &lt;max&gt;; null = Config.BigHeadMax.</summary>
+    public float? BigHeadMax { get; set; }
 }
 
 public partial class Z00fMod : BasePlugin, IPluginConfig<Z00fConfig>
@@ -59,6 +62,7 @@ public partial class Z00fMod : BasePlugin, IPluginConfig<Z00fConfig>
         AddCommandListener("say_team", (p, i) => OnSay(p, i, true));
         StartWebExport(exportNow: hotReload);
         if (hotReload) foreach (var p in Humans()) ApplyTags(p);
+        if (hotReload && BigHeadOn) ApplyAllHeads();
 
         RegisterListener<Listeners.OnMapStart>(OnMapStart);
         RegisterListener<Listeners.OnClientDisconnect>(OnClientDisconnect);
@@ -76,6 +80,7 @@ public partial class Z00fMod : BasePlugin, IPluginConfig<Z00fConfig>
     private void OnMapStart(string map)
     {
         _streaks.Clear();
+        _headScale.Clear();
         ClearAdminToolState();
         _rtvVotes.Clear();
         _nominations.Clear();
@@ -106,6 +111,7 @@ public partial class Z00fMod : BasePlugin, IPluginConfig<Z00fConfig>
 
     private void OnClientDisconnect(int slot)
     {
+        _headScale.Remove(slot);
         var p = Utilities.GetPlayerFromSlot(slot);
         if (p is { IsValid: true })
         {
@@ -200,7 +206,7 @@ public partial class Z00fMod : BasePlugin, IPluginConfig<Z00fConfig>
         Say(player, "{gold}Misc:{default} !hud (toggle) !report <name> <reason> !links");
         if (player == null || AdminManager.PlayerHasPermissions(player, "@css/root"))
         {
-            Say(player, "{gold}Admin:{default} !mode <1v1..6v6|skirmish|ffa|gungame|hsonly|awp|retake> !bot add|remove|kick|fill !autobots on|off !rr !warmup !endwarmup !swap !scramble");
+            Say(player, "{gold}Admin:{default} !mode <1v1..6v6|skirmish|ffa|gungame|hsonly|awp|retake> !bot add|remove|kick|fill !autobots on|off !bighead on|off !rr !warmup !endwarmup !swap !scramble");
             Say(player, "{gold}Admin:{default} !changemap <name> !maps !mapvote !ws <id> !wsadd <name> <id> !wreset !advert !zreload");
             Say(player, "{gold}Tournament:{default} !tcreate <name> !tstart !tnext !twin <name> !tcancel !unloadmatch");
             Say(player, "{gold}Moderation:{default} !kick !ban <name> <min|0> [reason] !unban !bans !mute <name> [min] !unmute !reports !rclose <id> !seasonend confirm !rankreset <name> confirm");

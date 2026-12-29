@@ -46,6 +46,8 @@ place (a rename is not seen) and falls back to `css_plugins reload` only if no l
   `GiveableWeapons`. Every action goes through `LogAdmin` (table `admin_log`). Mutes and gags persist in
   table `penalties` (cache dicts `_mutes`/`_gags` loaded on plugin load; a 30 s sweep expires them);
   bans in `bans`. Bots are never muted/gagged (they share SteamID 0).
+- **Big heads** (`BigHead.cs`, `!bighead`): writes the game's networked `m_flBigHeadScale`; kills grow, deaths
+  shrink. Deathmatch modes + retake only. Tuning: `BigHead*` in `Z00fMod.json`; switch in `state.json`.
 - **Server name** = `hostname` in `cfg/server.cfg` (not in this repo: the file holds the RCON
   password), currently `EZGG.net | Bean's Beef-Arena | 1v1-6v6, FFA, GunGame [RANKS]`. CS2 cuts it at
   **63 characters**: check with console `hostname` after a change. During a MatchZy match the name

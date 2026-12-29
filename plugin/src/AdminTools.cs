@@ -366,6 +366,7 @@ public partial class Z00fMod
         Say(a, "{gold}Players:{default} !slay !slap [dmg] !freeze [s] !unfreeze !noclip !godmode !respawn !hp !give !strip !bring !goto !setteam");
         Say(a, "{gold}Moderation:{default} !kick !ban !unban !bans !mute !unmute !gag !ungag !mutes !reports !rankreset");
         Say(a, "{gold}Match:{default} !pausegame !unpausegame !endround [t|ct|draw] !extend <min> !rr !swap !scramble !warmup !endwarmup !mode !cm");
+        Say(a, "{gold}Fun:{default} !bighead on|off|reset|status|<max size> (deathmatch modes + retake)");
         Say(a, "{gold}Talk:{default} @message (admin chat) · !announce <text> · {gold}Info:{default} !who · menu: F twice → ADMIN");
     }
 

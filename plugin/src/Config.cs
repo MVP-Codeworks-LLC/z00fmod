@@ -108,6 +108,12 @@ public class Z00fConfig : BasePluginConfig
         "weapon_ssg08", "weapon_awp", "weapon_negev", "weapon_knife",
     };
 
+    // ---- Big heads (!bighead; 1 = normal size) ----
+    [JsonPropertyName("BigHeadMin")] public float BigHeadMin { get; set; } = 0.5f;
+    [JsonPropertyName("BigHeadMax")] public float BigHeadMax { get; set; } = 3f;
+    [JsonPropertyName("BigHeadPerKill")] public float BigHeadPerKill { get; set; } = 0.25f;
+    [JsonPropertyName("BigHeadPerDeath")] public float BigHeadPerDeath { get; set; } = 0.25f;
+
     // ---- Matchmaking / tournaments ----
     [JsonPropertyName("ServerAddress")] public string ServerAddress { get; set; } = "54.39.105.5:27015";
     [JsonPropertyName("NextMatchDelaySeconds")] public float NextMatchDelaySeconds { get; set; } = 20f;
