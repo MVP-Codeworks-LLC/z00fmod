@@ -74,13 +74,14 @@ public partial class Z00fMod : BasePlugin, IPluginConfig<Z00fConfig>
 
     public override void Unload(bool hotReload)
     {
+        if (_mutatorSet) SetMutator(false);
         CloseDatabase();
     }
 
     private void OnMapStart(string map)
     {
         _streaks.Clear();
-        _headScale.Clear();
+        BigHeadOnMapStart();
         ClearAdminToolState();
         _rtvVotes.Clear();
         _nominations.Clear();

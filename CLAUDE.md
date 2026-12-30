@@ -48,6 +48,8 @@ place (a rename is not seen) and falls back to `css_plugins reload` only if no l
   bans in `bans`. Bots are never muted/gagged (they share SteamID 0).
 - **Big heads** (`BigHead.cs`, `!bighead`): kills grow your head, deaths shrink it. Writes the networked
   `m_flBigHeadScale` after entity think **every tick**, because the game resets it to 1 each tick. Deathmatch modes + retake only. Tuning: `BigHead*` in `Z00fMod.json`; switch in `state.json`.
+  Sizes alone show nothing: players only see them while bit 0 of `CCSGameRules.m_nActiveMutators` is on,
+  so the plugin sets that flag too and clears it when off (`!bighead status` prints it).
 - **Server name** = `hostname` in `cfg/server.cfg` (not in this repo: the file holds the RCON
   password), currently `EZGG.net | Bean's Beef-Arena | 1v1-6v6, FFA, GunGame [RANKS]`. CS2 cuts it at
   **63 characters**: check with console `hostname` after a change. During a MatchZy match the name

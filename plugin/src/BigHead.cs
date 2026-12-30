@@ -4,6 +4,7 @@ using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Core.Attributes.Registration;
 using CounterStrikeSharp.API.Modules.Admin;
 using CounterStrikeSharp.API.Modules.Commands;
+using CounterStrikeSharp.API.Modules.Memory;
 using CounterStrikeSharp.API.Modules.Utils;
 
 namespace Z00fMod;
@@ -31,20 +32,50 @@ public partial class Z00fMod
     private float HeadScaleOf(CCSPlayerController p) =>
         BigHeadOn ? Math.Clamp(_headScale.GetValueOrDefault(p.Slot, NormalHead), BigHeadMin, BigHeadMax) : NormalHead;
 
+    private const int BigHeadMutator = 1; // bit 0 of CCSGameRules.m_nActiveMutators
+    private CCSGameRulesProxy? _rulesProxy; // found once per map: ApplyHeads runs every tick
+
     /// <summary>
-    /// The game puts every head back to 1 while it runs the entities' think, each tick, whatever the mutator
-    /// flag says. So write our sizes right after that, before the tick is sent to players. Writing once per
-    /// kill does not last. Turning big heads off needs no cleanup: the game's own reset does it.
+    /// Two things are needed. Players' games only draw head sizes while the game's Big Head mode flag is on,
+    /// so keep it on. And the server puts every head back to 1 while it runs the entities' think, each tick,
+    /// so write our sizes right after that, before the tick is sent. Everyone's size is written, not only
+    /// changed ones, so the game's own sizing never shows. Off: clear the flag, the game resets the sizes.
     /// </summary>
     private void ApplyHeads()
     {
-        if (_headScale.Count == 0 || !BigHeadOn) return;
-        foreach (var slot in _headScale.Keys)
+        if (!BigHeadOn) { if (_mutatorSet) SetMutator(false); return; }
+        SetMutator(true);
+        foreach (var p in Utilities.GetPlayers())
         {
-            if (Utilities.GetPlayerFromSlot(slot) is not { IsValid: true } p || p.PlayerPawn.Value is not { IsValid: true } pawn) continue;
-            pawn.BigHeadScale = HeadScaleOf(p);
+            if (p is not { IsValid: true, IsHLTV: false } || p.PlayerPawn.Value is not { IsValid: true } pawn) continue;
+            var scale = HeadScaleOf(p);
+            if (pawn.BigHeadScale == scale) continue;
+            pawn.BigHeadScale = scale;
             Utilities.SetStateChanged(pawn, "CCSPlayerPawn", "m_flBigHeadScale");
         }
+    }
+
+    private bool _mutatorSet; // we turned the flag on, so we turn it off
+
+    private void SetMutator(bool on)
+    {
+        if (_rulesProxy is not { IsValid: true })
+            _rulesProxy = Utilities.FindAllEntitiesByDesignerName<CCSGameRulesProxy>("cs_gamerules").FirstOrDefault();
+        if (_rulesProxy?.GameRules is not { } rules) return;
+        _mutatorSet = on;
+        var flags = on ? rules.ActiveMutators | BigHeadMutator : rules.ActiveMutators & ~BigHeadMutator;
+        if (flags == rules.ActiveMutators) return;
+        rules.ActiveMutators = flags;
+        // game rules are not an entity: the change is reported through their owner (same as CounterStrikeSharp PR #1478)
+        NativeAPI.SchemaNetworkStateChanged(rules.__m_pChainEntity.Handle,
+            (uint)Schema.GetSchemaOffset("CCSGameRules", "m_nActiveMutators"), uint.MaxValue, uint.MaxValue);
+    }
+
+    private void BigHeadOnMapStart()
+    {
+        _headScale.Clear();
+        _rulesProxy = null;
+        _mutatorSet = false;
     }
 
     private void ChangeHead(CCSPlayerController p, float delta) =>
@@ -120,7 +151,7 @@ public partial class Z00fMod
                 LogAdmin(a, "reset", "head sizes", "");
                 break;
             case "status":
-                Say(a, $"Big heads: {{gold}}{(BigHeadOn ? "ON" : "OFF")}{{default}} · {X(BigHeadMin)} to {X(BigHeadMax)} · +{Config.BigHeadPerKill.ToString(CultureInfo.InvariantCulture)} per kill, -{Config.BigHeadPerDeath.ToString(CultureInfo.InvariantCulture)} per death");
+                Say(a, $"Big heads: {{gold}}{(BigHeadOn ? "ON" : "OFF")}{{default}} · {X(BigHeadMin)} to {X(BigHeadMax)} · +{Config.BigHeadPerKill.ToString(CultureInfo.InvariantCulture)} per kill, -{Config.BigHeadPerDeath.ToString(CultureInfo.InvariantCulture)} per death · game mode flag {((GameRules()?.ActiveMutators ?? 0) & BigHeadMutator)}");
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsHLTV: false } && p.PlayerPawn.Value is { IsValid: true })
                              .OrderByDescending(HeadScaleOf))
                     Say(a, $"  {p.PlayerName}: {X(HeadScaleOf(p))} (in game {X(p.PlayerPawn.Value!.BigHeadScale)})");

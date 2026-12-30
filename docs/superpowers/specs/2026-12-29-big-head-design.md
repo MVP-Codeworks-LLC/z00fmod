@@ -17,3 +17,6 @@ Valve's" over "same size for everyone".
 - FFA points still count.
 
 **Unknown:** whether the head hitbox grows too. Needs a player to check in game.
+
+**Fix (2026-12-30):** first version wrote only the sizes; nobody saw big heads because the game's mode flag
+(`CCSGameRules.m_nActiveMutators`, bit 0) was off. The plugin now keeps the flag on while big heads are on.
