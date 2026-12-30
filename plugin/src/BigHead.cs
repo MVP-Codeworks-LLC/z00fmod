@@ -18,7 +18,7 @@ namespace Z00fMod;
 public partial class Z00fMod
 {
     private const float NormalHead = 1f;
-    private const float BigHeadCeiling = 4f; // hard limit for !bighead <max>, whatever the config says
+    private const float BigHeadCeiling = 10f; // hard limit for !bighead <max>, whatever the config says
     private readonly Dictionary<int, float> _headScale = new(); // by slot, so bots (SteamID 0) each have their own
 
     private static bool BigHeadAllowed(ModeDef m) =>
@@ -110,13 +110,13 @@ public partial class Z00fMod
         return HookResult.Continue;
     }
 
-    [ConsoleCommand("css_bighead", "!bighead on | off | reset | status | <max size, 1.5-4>")]
+    [ConsoleCommand("css_bighead", "!bighead on | off | reset | status | <max size, 1.5-10>")]
     [RequiresPermissions("@css/root")]
     public void CmdBigHead(CCSPlayerController? a, CommandInfo i)
     {
         var arg = i.ArgCount > 1 ? i.GetArg(1).Trim().ToLowerInvariant() : "status";
         var sized = float.TryParse(arg.TrimEnd('x'), NumberStyles.Float, CultureInfo.InvariantCulture, out var max);
-        if (sized && !(max >= 1.5f && max <= BigHeadCeiling)) { Say(a, "The biggest head can be 1.5 to 4 (times normal)."); return; }
+        if (sized && !(max >= 1.5f && max <= BigHeadCeiling)) { Say(a, "The biggest head can be 1.5 to 10 (times normal)."); return; }
 
         if ((sized || arg == "on") && !BigHeadAllowed(CurrentMode))
         {
@@ -157,7 +157,7 @@ public partial class Z00fMod
                     Say(a, $"  {p.PlayerName}: {X(HeadScaleOf(p))} (in game {X(p.PlayerPawn.Value!.BigHeadScale)})");
                 break;
             default:
-                Say(a, "Usage: !bighead on | off | reset | status | <max size, 1.5-4>");
+                Say(a, "Usage: !bighead on | off | reset | status | <max size, 1.5-10>");
                 break;
         }
     }
@@ -167,6 +167,6 @@ public partial class Z00fMod
         Do("Turn on", "css_bighead on"),
         Do("Turn off", "css_bighead off"),
         Do("Reset everyone's head", "css_bighead reset"),
-        Sub("Biggest head…", () => Page($"Biggest head (now {X(BigHeadMax)})", new[] { "2", "2.5", "3", "4" }.Select(s => Do($"{s}x", $"css_bighead {s}")))),
+        Sub("Biggest head…", () => Page($"Biggest head (now {X(BigHeadMax)})", new[] { "2", "3", "4", "6", "10" }.Select(s => Do($"{s}x", $"css_bighead {s}")))),
     });
 }
